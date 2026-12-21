@@ -6,6 +6,8 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework.views import APIView
 from .serializers import *
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework.permissions import IsAuthenticated
+
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
@@ -20,7 +22,7 @@ class LoginView(APIView):
         serializer = LoginSerializer(data = request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data['user']
-
+        print(user)
         refresh = RefreshToken().for_user(user)
 
         return Response(
@@ -32,6 +34,7 @@ class LoginView(APIView):
 
 
 class LogoutView(APIView):
+    permission_classes = [IsAuthenticated]
     def post(self, request):
 
         refresh = request.data.get('refresh')
@@ -54,4 +57,22 @@ class LogoutView(APIView):
         except TokenError:
             return Response({'error': "invalid or expired token"}, status=status.HTTP_400_BAD_REQUEST)
 
+
+class ProfileView(generics.RetrieveUpdateAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = ProfileSerializer
+
+    def get_object(self):
+        return self.request.user
+
+
+class RefreshView(APIView):
+    def post(self, request):
+        serializer = TokenRefreshSerializer(data = request.data)
+        serializer.is_valid(raise_exception=True)
+
+        return Response(
+            serializer.validated_data, 
+            status=status.HTTP_200_OK
+        )
 
